@@ -4,6 +4,8 @@ use crate::{
     model::{Channel, Guild, User, limits},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct InviteCreate {
@@ -35,6 +37,8 @@ pub struct Invite {
     pub expires_at: Option<String>,
     pub member_count: Option<u64>,
     pub presence_count: Option<u64>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 impl RestClient {

@@ -3,7 +3,7 @@ use micup::{
         Command, CommandChoice, CommandOption, Message, Role, User, UserProfile, VoiceState,
         image_data,
     },
-    rest::CrosspostSource,
+    rest::{CrosspostSource, Invite},
 };
 use serde_json::json;
 
@@ -156,4 +156,14 @@ fn command_models_expose_server_localized_labels() {
     let encoded = serde_json::to_value(option).unwrap();
     assert!(encoded.get("name_localized").is_none());
     assert!(encoded.get("description_localized").is_none());
+}
+
+#[test]
+fn invite_models_preserve_unrecognized_wire_fields() {
+    let invite: Invite = serde_json::from_value(json!({
+        "code":"invite","channel_id":"20","guild_id":"10",
+        "expires_at":null,"future_invite_field":{"source":"new-api"}
+    }))
+    .unwrap();
+    assert_eq!(invite.extra["future_invite_field"]["source"], "new-api");
 }
