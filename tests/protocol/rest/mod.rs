@@ -1,4 +1,5 @@
 mod administration;
+mod api_errors;
 mod attachments;
 mod audit;
 mod commands;
