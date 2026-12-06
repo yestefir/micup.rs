@@ -62,6 +62,58 @@ async fn api_errors_expose_typed_fields_and_response_metadata() {
 }
 
 #[tokio::test]
+async fn api_error_retry_after_accepts_http_date_headers() {
+    use serde_json::Value;
+    use std::time::Duration;
+    use time::{OffsetDateTime, format_description::well_known::Rfc2822};
+    use tokio::{net::TcpListener, time::timeout};
+
+    timeout(Duration::from_secs(5), async {
+        let retry_at = (OffsetDateTime::now_utc() + time::Duration::seconds(5))
+            .format(&Rfc2822)
+            .unwrap()
+            .replace("+0000", "GMT");
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            discover(
+                &listener,
+                &format!("http://{addr}/api"),
+                &format!("ws://{addr}/gateway"),
+            )
+            .await;
+            let (socket, _, _) = read_request(&listener).await;
+            reply(
+                socket,
+                "429 Too Many Requests",
+                &format!("retry-after: {retry_at}\r\n"),
+                json!({"code":"RATE_LIMITED"}),
+            )
+            .await;
+        });
+        let client = MicupClient::connect_to_with_rest_options(
+            &format!("http://{addr}"),
+            "test-token",
+            RestOptions {
+                max_attempts: 1,
+                ..RestOptions::default()
+            },
+        )
+        .await
+        .unwrap();
+        let error = client
+            .rest
+            .request::<Value>(Method::GET, &["users", "10"], &[], None)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, Error::Api(ref api) if api.retry_after.is_some_and(|delay| delay >= Duration::from_secs(1) && delay <= Duration::from_secs(5))));
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
 async fn logs_permission_denials_once_without_exposing_the_url_or_error_body() {
     use std::sync::{Arc, Mutex};
 
