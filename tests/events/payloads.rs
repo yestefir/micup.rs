@@ -121,6 +121,23 @@ fn interaction_model_keeps_all_sdk_context_fields_and_unknown_properties() {
 }
 
 #[test]
+fn social_event_payloads_keep_unrecognized_fields() {
+    let event = dispatch(
+        "CALL_CREATE",
+        json!({"channel_id":"20","future_call_field":true}),
+    );
+    let call = events::CALL_CREATE.decode(&event).unwrap().unwrap();
+    assert_eq!(call.extra["future_call_field"], true);
+
+    let event = dispatch(
+        "RELATIONSHIP_ADD",
+        json!({"id":"30","type":1,"future_relationship_field":7}),
+    );
+    let relationship = events::RELATIONSHIP_ADD.decode(&event).unwrap().unwrap();
+    assert_eq!(relationship.extra["future_relationship_field"], 7);
+}
+
+#[test]
 fn thread_delete_has_the_dedicated_payload_used_by_the_other_sdks() {
     let event = dispatch(
         "THREAD_DELETE",

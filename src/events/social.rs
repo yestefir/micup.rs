@@ -12,6 +12,8 @@ pub struct PresenceUpdate {
     pub afk: Option<bool>,
     pub mobile: Option<bool>,
     pub custom_status: Option<CustomStatus>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 /// A presence can carry only the user's ID.
@@ -41,6 +43,8 @@ pub struct PresenceUser {
 pub struct PresenceUpdateBulk {
     pub guild_id: String,
     pub presences: Vec<PresenceUpdate>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -51,11 +55,15 @@ pub struct Relationship {
     pub user: Option<User>,
     pub since: Option<String>,
     pub nickname: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct RelationshipRemove {
     pub id: String,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -67,12 +75,16 @@ pub struct Call {
     pub voice_states: Option<Vec<VoiceState>>,
     pub recipients: Option<Vec<String>>,
     pub created_at: Option<u64>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct CallDelete {
     pub channel_id: String,
     pub unavailable: Option<bool>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -85,4 +97,6 @@ pub struct EntranceSoundPlay {
     pub url: String,
     pub duration_ms: Option<u64>,
     pub content_type: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
