@@ -4,6 +4,7 @@ mod attachments;
 mod channels;
 mod commands;
 mod discovery;
+pub mod error_codes;
 mod expressions;
 mod guilds;
 mod identity;

@@ -102,6 +102,7 @@ impl RestClient {
             let headers = response.headers();
             let retry_header = header(headers, "retry-after").and_then(seconds);
             let global_header = header(headers, "x-ratelimit-global") == Some("true");
+            let request_id = header(headers, "x-request-id").map(str::to_owned);
             let rate_limited = status == StatusCode::TOO_MANY_REQUESTS;
             {
                 let mut limits = self.limits.lock().await;
@@ -144,8 +145,21 @@ impl RestClient {
                 status,
                 code: code.map(str::to_owned),
                 message: body["message"].as_str().map(str::to_owned),
-                errors: body.get("errors").cloned(),
+                errors: body["errors"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|field| {
+                        Some(crate::FieldError {
+                            path: field["path"].as_str()?.to_owned(),
+                            code: field["code"].as_str()?.to_owned(),
+                            message: field["message"].as_str()?.to_owned(),
+                        })
+                    })
+                    .collect(),
                 retry_after,
+                request_id,
+                global: global_header || body["global"].as_bool() == Some(true),
             };
             if guarded_status(status)
                 && let Some(key) = rejection_key

@@ -1,5 +1,5 @@
 use reqwest::StatusCode;
-use serde_json::Value;
+use serde::Deserialize;
 use std::{fmt, time::Duration};
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -79,6 +79,13 @@ pub enum Error {
     Ffmpeg(std::process::ExitStatus),
 }
 
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+pub struct FieldError {
+    pub path: String,
+    pub code: String,
+    pub message: String,
+}
+
 impl Error {
     /// Returns the WebSocket close code when this error came from the Gateway.
     pub const fn gateway_close_code(&self) -> Option<u16> {
@@ -133,8 +140,28 @@ pub struct ApiError {
     pub status: StatusCode,
     pub code: Option<String>,
     pub message: Option<String>,
-    pub errors: Option<Value>,
+    pub errors: Vec<FieldError>,
     pub retry_after: Option<Duration>,
+    pub request_id: Option<String>,
+    pub global: bool,
+}
+
+impl ApiError {
+    pub fn is_not_found(&self) -> bool {
+        self.status == StatusCode::NOT_FOUND
+    }
+
+    pub fn is_forbidden(&self) -> bool {
+        self.status == StatusCode::FORBIDDEN
+    }
+
+    pub fn is_rate_limited(&self) -> bool {
+        self.status == StatusCode::TOO_MANY_REQUESTS
+    }
+
+    pub fn has_field_code(&self, code: &str) -> bool {
+        self.errors.iter().any(|field| field.code == code)
+    }
 }
 
 impl fmt::Debug for ApiError {
@@ -148,16 +175,51 @@ impl fmt::Debug for ApiError {
 
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Micup API returned HTTP {}", self.status)
+        write!(f, "Micup API returned HTTP {}", self.status)?;
+        if let Some(code) = &self.code {
+            write!(f, " ({code})")?;
+        }
+        if let Some(message) = &self.message {
+            write!(f, ": {message}")?;
+        }
+        for field in &self.errors {
+            write!(f, "; {}: {}", field.path, field.message)?;
+        }
+        if let Some(request_id) = &self.request_id {
+            write!(f, " request {request_id}")?;
+        }
+        Ok(())
     }
 }
 
 impl std::error::Error for ApiError {}
 
+pub fn error_code(error: &Error) -> Option<&str> {
+    match error {
+        Error::Api(error) => error.code.as_deref(),
+        _ => None,
+    }
+}
+
+pub fn is_error_code(error: &Error, codes: &[&str]) -> bool {
+    error_code(error).is_some_and(|code| codes.contains(&code))
+}
+
+pub fn is_not_found(error: &Error) -> bool {
+    matches!(error, Error::Api(error) if error.is_not_found())
+}
+
+pub fn is_forbidden(error: &Error) -> bool {
+    matches!(error, Error::Api(error) if error.is_forbidden())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Error;
+    use super::{
+        ApiError, Error, FieldError, error_code, is_error_code, is_forbidden, is_not_found,
+    };
     use crate::gateway::close_code;
+    use reqwest::StatusCode;
 
     #[test]
     fn classifies_gateway_close_codes_like_the_other_sdks() {
@@ -187,5 +249,31 @@ mod tests {
         assert!(!other.is_fatal_gateway_close());
         assert!(!other.resets_gateway_session());
         assert_eq!(other.gateway_close_reason(), None);
+    }
+
+    #[test]
+    fn classifies_api_errors_and_field_codes() {
+        let api = ApiError {
+            status: StatusCode::FORBIDDEN,
+            code: Some("MISSING_ACCESS".into()),
+            message: None,
+            errors: vec![FieldError {
+                path: "guild_id".into(),
+                code: "INVALID_ID".into(),
+                message: "invalid ID".into(),
+            }],
+            retry_after: None,
+            request_id: None,
+            global: false,
+        };
+        assert!(api.is_forbidden());
+        assert!(!api.is_not_found());
+        assert!(api.has_field_code("INVALID_ID"));
+
+        let error = Error::Api(Box::new(api));
+        assert_eq!(error_code(&error), Some("MISSING_ACCESS"));
+        assert!(is_error_code(&error, &["MISSING_ACCESS", "UNKNOWN_GUILD"]));
+        assert!(is_forbidden(&error));
+        assert!(!is_not_found(&error));
     }
 }

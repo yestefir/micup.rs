@@ -17,7 +17,9 @@ pub mod voice;
 mod window;
 
 pub use discovery::{DEFAULT_ORIGIN, Endpoints};
-pub use error::{ApiError, Error, Result};
+pub use error::{
+    ApiError, Error, FieldError, Result, error_code, is_error_code, is_forbidden, is_not_found,
+};
 pub use gateway::{Event, Session, SessionOptions, Shard, ShardManager, ShardManagerOptions};
 pub use identity::{BotInviteOptions, token_id};
 pub use logging::{ClientLog, Logger, PermissionDenial};
