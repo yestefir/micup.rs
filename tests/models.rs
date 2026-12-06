@@ -1,4 +1,7 @@
-use micup::{model::image_data, rest::CrosspostSource};
+use micup::{
+    model::{Message, image_data},
+    rest::CrosspostSource,
+};
 use serde_json::json;
 
 #[test]
@@ -38,4 +41,25 @@ fn image_data_encodes_nonempty_bytes_as_a_data_url() {
     );
     assert!(image_data("image/png", &[]).is_err());
     assert!(image_data("", &[1]).is_err());
+}
+
+#[test]
+fn received_messages_expose_typed_embed_fields() {
+    let message: Message = serde_json::from_value(json!({
+        "id":"1","channel_id":"2","author":{"id":"3","username":"sample"},
+        "embeds":[{"title":"Notice","fields":[{"name":"State","value":"Ready"}],"children":[{"type":"rich"}]}]
+    }))
+    .unwrap();
+    assert_eq!(message.embeds[0].title.as_deref(), Some("Notice"));
+    assert_eq!(message.embeds[0].fields[0].name, "State");
+    assert_eq!(
+        message
+            .typed_embeds()
+            .next()
+            .unwrap()
+            .unwrap()
+            .children
+            .len(),
+        1
+    );
 }

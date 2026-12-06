@@ -9,7 +9,7 @@ pub use metadata::{
 };
 pub use outgoing::{MessageBody, MessageReference};
 
-use super::{Channel, Member, Sticker, User, vec_or_default};
+use super::{Channel, Member, Sticker, User, embeds::Embed, vec_or_default};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -42,7 +42,7 @@ pub struct Message {
     #[serde(default, deserialize_with = "vec_or_default")]
     pub users: Vec<User>,
     #[serde(default, deserialize_with = "vec_or_default")]
-    pub embeds: Vec<Value>,
+    pub embeds: Vec<Embed>,
     #[serde(default, deserialize_with = "vec_or_default")]
     pub attachments: Vec<MessageAttachment>,
     #[serde(default, deserialize_with = "vec_or_default")]

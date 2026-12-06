@@ -134,9 +134,7 @@ impl MessageBody {
 
 impl Message {
     pub fn typed_embeds(&self) -> impl Iterator<Item = Result<Embed>> + '_ {
-        self.embeds
-            .iter()
-            .map(|embed| Ok(Embed::deserialize(embed)?))
+        self.embeds.iter().cloned().map(Ok)
     }
 }
 

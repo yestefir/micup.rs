@@ -13,6 +13,7 @@ fn message_update_exposes_forwarded_content_and_nullable_call_metadata() {
         json!({
             "id":"20","channel_id":"30","nonce":"sample","call":null,
             "message_reference":{"type":1,"message_id":"40","attachment_ids":[]},
+            "embeds":[{"title":"Updated","image":{"url":"https://media.example/image.png","width":320}}],
             "message_snapshots":[{"message":{"content":"snapshot","attachments":null}}],
             "users":[{"id":"12","username":"author"}],
             "future_key":true
@@ -31,6 +32,9 @@ fn message_update_exposes_forwarded_content_and_nullable_call_metadata() {
     assert!(snapshots[0].message.attachments.is_empty());
     assert_eq!(update.users.unwrap()[0].id, "12");
     assert_eq!(update.extra["future_key"], true);
+    let embed = &update.embeds.unwrap()[0];
+    assert_eq!(embed.title.as_deref(), Some("Updated"));
+    assert_eq!(embed.image.as_ref().unwrap().width, Some(320));
 
     let event = dispatch(
         "MESSAGE_UPDATE",

@@ -2,6 +2,7 @@ use super::PresenceUpdate;
 use crate::model::{
     Channel, ChannelMention, Emoji, Member, Message, MessageAttachment, MessageCall, MessageNonce,
     MessageReaction, MessageSnapshot, Patch, ReceivedMessageReference, Sticker, ThreadMember, User,
+    embeds::Embed,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -42,7 +43,7 @@ pub struct MessageUpdate {
     pub mention_channels: Option<Vec<ChannelMention>>,
     pub users: Option<Vec<User>>,
     pub nicks: Option<BTreeMap<String, String>>,
-    pub embeds: Option<Vec<Value>>,
+    pub embeds: Option<Vec<Embed>>,
     pub attachments: Option<Vec<MessageAttachment>>,
     pub reactions: Option<Vec<MessageReaction>>,
     pub components: Option<Vec<Value>>,
