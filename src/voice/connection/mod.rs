@@ -161,19 +161,16 @@ impl VoiceConnection {
         self.player().await?.play(source, options).await
     }
 
-    pub async fn pause(&self) -> Result<()> {
-        self.player().await?.pause();
-        Ok(())
+    pub async fn pause(&self) -> Result<bool> {
+        Ok(self.player().await?.pause())
     }
 
-    pub async fn resume(&self) -> Result<()> {
-        self.player().await?.resume();
-        Ok(())
+    pub async fn resume(&self) -> Result<bool> {
+        Ok(self.player().await?.resume())
     }
 
-    pub async fn stop(&self) -> Result<()> {
-        self.player().await?.stop();
-        Ok(())
+    pub async fn stop(&self) -> Result<bool> {
+        Ok(self.player().await?.skip())
     }
 
     pub fn volume(&self) -> f32 {

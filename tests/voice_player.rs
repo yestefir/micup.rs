@@ -75,7 +75,8 @@ async fn replacing_a_paused_track_stops_it_and_releases_the_player() {
             events.recv().await.unwrap(),
             PlaybackEvent::Started
         ));
-        player.pause();
+        assert!(player.pause());
+        assert!(!player.pause());
         writer
             .write_all(&samples(&[1; SAMPLES_PER_FRAME]))
             .await
@@ -90,12 +91,44 @@ async fn replacing_a_paused_track_stops_it_and_releases_the_player() {
             .unwrap();
         assert_eq!(old.await.unwrap().unwrap(), PlaybackEnd::Stopped);
         assert_eq!(outcome, PlaybackEnd::Completed);
+        assert!(!player.resume());
+        assert!(!player.skip());
         assert_eq!(&*track.0.lock().unwrap(), &[vec![2; SAMPLES_PER_FRAME]]);
         assert!(!player.playing());
         assert!(matches!(
             player.set_volume(f32::NAN),
             Err(Error::Configuration(_))
         ));
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn playback_controls_report_only_active_state_changes() {
+    timeout(Duration::from_secs(3), async {
+        let player = Player::new(Recording::default());
+        let mut events = player.events();
+        let (reader, _writer) = duplex(4096);
+        let playback = tokio::spawn({
+            let player = player.clone();
+            async move {
+                player
+                    .play(AudioSource::pcm(reader), PlaybackOptions::default())
+                    .await
+            }
+        });
+        assert!(matches!(
+            events.recv().await.unwrap(),
+            PlaybackEvent::Started
+        ));
+        assert!(player.pause());
+        assert!(!player.pause());
+        assert!(player.resume());
+        assert!(!player.resume());
+        assert!(player.skip());
+        assert!(!player.stop());
+        assert_eq!(playback.await.unwrap().unwrap(), PlaybackEnd::Stopped);
     })
     .await
     .unwrap();

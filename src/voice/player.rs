@@ -132,24 +132,48 @@ impl<T: PcmTrack> Player<T> {
         Ok(())
     }
 
-    pub fn pause(&self) {
-        self.control(|state| state.paused = true);
+    pub fn pause(&self) -> bool {
+        self.control(
+            |state| !state.stopped && !state.paused,
+            |state| state.paused = true,
+        )
     }
 
-    pub fn resume(&self) {
-        self.control(|state| state.paused = false);
+    pub fn resume(&self) -> bool {
+        self.control(
+            |state| !state.stopped && state.paused,
+            |state| state.paused = false,
+        )
     }
 
-    pub fn stop(&self) {
-        self.control(|state| {
-            state.stopped = true;
-            state.paused = false;
-        });
+    pub fn skip(&self) -> bool {
+        self.control(
+            |state| !state.stopped,
+            |state| {
+                state.stopped = true;
+                state.paused = false;
+            },
+        )
     }
 
-    fn control(&self, change: impl FnOnce(&mut Control)) {
-        if let Some(active) = &self.0.state.lock().expect("player lock poisoned").active {
+    pub fn stop(&self) -> bool {
+        self.skip()
+    }
+
+    fn control(
+        &self,
+        should_change: impl FnOnce(&Control) -> bool,
+        change: impl FnOnce(&mut Control),
+    ) -> bool {
+        let state = self.0.state.lock().expect("player lock poisoned");
+        if let Some(active) = &state.active {
+            if !should_change(&active.signals.borrow()) {
+                return false;
+            }
             active.signals.send_modify(change);
+            true
+        } else {
+            false
         }
     }
 
