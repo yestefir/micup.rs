@@ -85,7 +85,7 @@ where
 {
     move |interaction: Interaction| {
         let context = rest.interaction(interaction.clone());
-        let state = context.clone();
+        let state = context.tracking_clone();
         let handler = handler(context);
         let error_reply = error_reply.clone();
         let catalog = catalog.clone();

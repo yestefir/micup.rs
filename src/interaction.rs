@@ -28,7 +28,6 @@ impl ReplyState {
     }
 }
 
-#[derive(Clone)]
 pub struct InteractionContext {
     rest: RestClient,
     interaction: Interaction,
@@ -46,6 +45,14 @@ impl RestClient {
 }
 
 impl InteractionContext {
+    pub(crate) fn tracking_clone(&self) -> Self {
+        Self {
+            rest: self.rest.clone(),
+            interaction: self.interaction.clone(),
+            state: self.state.clone(),
+        }
+    }
+
     pub fn raw(&self) -> &Interaction {
         &self.interaction
     }
