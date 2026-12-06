@@ -64,6 +64,8 @@ fn cache_tracks_thread_permissions_and_guild_lifecycle() {
     assert_eq!(state.channel_count(), 3);
     assert_eq!(state.member_roles("10", "20").unwrap(), ["11", "12"]);
     assert_eq!(state.roles("10")[0].id, "12");
+    assert_eq!(state.voice_channel("10", "20").as_deref(), Some("32"));
+    assert_eq!(state.voice_channel("10", "22"), None);
     assert_eq!(state.bot_voice_channel("10").as_deref(), Some("32"));
     assert_eq!(
         state.bot_permissions("10", Some("31")),

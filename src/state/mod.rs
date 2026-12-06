@@ -203,10 +203,14 @@ impl GatewayState {
         decode(cache.guilds.get(guild_id)?.voices.get(user_id)?)
     }
 
+    pub fn voice_channel(&self, guild_id: &str, user_id: &str) -> Option<String> {
+        self.voice_state(guild_id, user_id)?.channel_id
+    }
+
     /// Returns the bot's current voice channel in a guild.
     pub fn bot_voice_channel(&self, guild_id: &str) -> Option<String> {
         let bot_id = self.bot_id()?;
-        self.voice_state(guild_id, &bot_id)?.channel_id
+        self.voice_channel(guild_id, &bot_id)
     }
 
     pub fn voice_members(&self, guild_id: &str, channel_id: &str) -> Vec<String> {
