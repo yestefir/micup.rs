@@ -4,7 +4,7 @@ use crate::{
     discovery::read_body,
     rest::{
         Method, is_id,
-        rate_limits::{acquire, duration, header, route_key, seconds},
+        rate_limits::{acquire, duration, header, retry_after, route_key},
         rejections::guarded_status,
     },
 };
@@ -100,7 +100,7 @@ impl RestClient {
             };
             let status = response.status();
             let headers = response.headers();
-            let retry_header = header(headers, "retry-after").and_then(seconds);
+            let retry_header = header(headers, "retry-after").and_then(retry_after);
             let global_header = header(headers, "x-ratelimit-global") == Some("true");
             let request_id = header(headers, "x-request-id").map(str::to_owned);
             let rate_limited = status == StatusCode::TOO_MANY_REQUESTS;
@@ -138,7 +138,7 @@ impl RestClient {
             let retry_after = body["retry_after"]
                 .as_f64()
                 .and_then(duration)
-                .or_else(|| body["retry_after"].as_str().and_then(seconds))
+                .or_else(|| body["retry_after"].as_str().and_then(retry_after))
                 .or(retry_header);
             let code = body["code"].as_str();
             let error = ApiError {

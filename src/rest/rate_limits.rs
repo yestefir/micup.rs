@@ -6,6 +6,7 @@ use std::{
     sync::{Arc, Weak},
     time::Duration,
 };
+use time::{OffsetDateTime, format_description::well_known::Rfc2822};
 use tokio::{
     sync::{Mutex, OwnedMutexGuard},
     time::{Instant, sleep_until},
@@ -177,6 +178,15 @@ pub(super) fn seconds(value: &str) -> Option<Duration> {
     duration(value.parse().ok()?)
 }
 
+pub(super) fn retry_after(value: &str) -> Option<Duration> {
+    seconds(value).or_else(|| {
+        let until = OffsetDateTime::parse(value, &Rfc2822).ok()?;
+        let remaining =
+            until.unix_timestamp_nanos() - OffsetDateTime::now_utc().unix_timestamp_nanos();
+        duration(remaining as f64 / 1_000_000_000.0)
+    })
+}
+
 pub(super) fn duration(value: f64) -> Option<Duration> {
     (value.is_finite() && value > 0.0).then(|| Duration::from_secs_f64(value.min(2_147_483.647)))
 }
@@ -200,5 +210,16 @@ mod tests {
         assert_eq!(limits.deadline("callback", false, now), None);
         let next = now + Duration::from_secs(1);
         assert_eq!(limits.deadline("get", true, next), Some(next));
+    }
+
+    #[test]
+    fn parses_retry_after_seconds_and_http_dates() {
+        assert_eq!(seconds("0.25"), Some(Duration::from_millis(250)));
+        let future = OffsetDateTime::now_utc() + time::Duration::seconds(5);
+        let http_date = future.format(&Rfc2822).unwrap().replace("+0000", "GMT");
+        let delay = retry_after(&http_date).unwrap();
+        assert!(delay >= Duration::from_secs(1));
+        assert!(delay <= Duration::from_secs(5));
+        assert_eq!(retry_after("Thu, 01 Jan 1970 00:00:00 GMT"), None);
     }
 }
