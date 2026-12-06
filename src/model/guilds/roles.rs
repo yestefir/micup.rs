@@ -35,10 +35,12 @@ pub struct Role {
     pub extra: BTreeMap<String, Value>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct RoleColors {
     #[serde(default)]
     pub primary_color: u32,
     pub secondary_color: Option<u32>,
     pub tertiary_color: Option<u32>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }

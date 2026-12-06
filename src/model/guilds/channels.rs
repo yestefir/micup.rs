@@ -65,6 +65,8 @@ pub struct ThreadMetadata {
     pub locked: Option<bool>,
     pub invitable: Option<bool>,
     pub create_timestamp: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -76,6 +78,8 @@ pub struct ThreadMember {
     pub flags: Option<u64>,
     pub muted: Option<bool>,
     pub member: Option<Member>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

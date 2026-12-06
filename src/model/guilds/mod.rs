@@ -94,4 +94,6 @@ pub struct VoiceState {
     pub soundboard_epoch: Option<u64>,
     #[serde(default, deserialize_with = "vec_or_default")]
     pub viewer_stream_keys: Vec<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }

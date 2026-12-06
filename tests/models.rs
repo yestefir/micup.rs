@@ -1,5 +1,5 @@
 use micup::{
-    model::{Message, User, UserProfile, image_data},
+    model::{Message, Role, User, UserProfile, VoiceState, image_data},
     rest::CrosspostSource,
 };
 use serde_json::json;
@@ -94,4 +94,30 @@ fn account_models_preserve_unrecognized_wire_fields() {
     assert_eq!(profile.extra["future_profile_response"], 4);
     assert_eq!(profile.profile.unwrap().extra["future_profile_field"], 2);
     assert_eq!(profile.badges[0].extra["future_badge_field"], 3);
+}
+
+#[test]
+fn nested_guild_models_preserve_unrecognized_wire_fields() {
+    let role: Role = serde_json::from_value(json!({
+        "id":"10","colors":{"primary_color":42,"future_color":7},
+        "future_role_field":true
+    }))
+    .unwrap();
+    assert_eq!(role.extra["future_role_field"], true);
+    assert_eq!(role.colors.unwrap().extra["future_color"], 7);
+
+    let channel: micup::model::Channel = serde_json::from_value(json!({
+        "id":"20","type":11,
+        "thread_metadata":{"archived":false,"auto_archive_duration":60,"future_metadata":8},
+        "member":{"user_id":"30","join_timestamp":"now","future_member":9}
+    }))
+    .unwrap();
+    assert_eq!(channel.thread_metadata.unwrap().extra["future_metadata"], 8);
+    assert_eq!(channel.member.unwrap().extra["future_member"], 9);
+
+    let voice: VoiceState = serde_json::from_value(json!({
+        "user_id":"30","channel_id":"40","future_voice_field":"kept"
+    }))
+    .unwrap();
+    assert_eq!(voice.extra["future_voice_field"], "kept");
 }
