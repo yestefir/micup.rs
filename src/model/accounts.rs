@@ -23,6 +23,8 @@ pub struct User {
     pub tag_guild_id: Option<String>,
     pub avatar_color: Option<u32>,
     pub banner_color: Option<u32>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 impl User {
@@ -42,6 +44,8 @@ pub struct Application {
     pub owner: Option<User>,
     pub bot_public: Option<bool>,
     pub bot_require_code_grant: Option<bool>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 impl Application {
@@ -63,6 +67,8 @@ pub struct PublicApplication {
     pub bot_public: bool,
     pub bot: Option<User>,
     pub current_user: Option<User>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -87,6 +93,8 @@ pub struct UserProfile {
     pub timezone_offset: Option<i32>,
     #[serde(rename = "profile_limited", default)]
     pub limited: bool,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -96,6 +104,8 @@ pub struct ProfileDetails {
     pub banner: Option<String>,
     pub banner_color: Option<u32>,
     pub accent_color: Option<u32>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -109,12 +119,16 @@ pub struct ProfileBadge {
     pub caption: Option<String>,
     pub href: Option<String>,
     pub count: Option<u64>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct MutualGuild {
     pub id: String,
     pub nick: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

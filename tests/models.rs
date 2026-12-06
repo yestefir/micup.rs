@@ -1,5 +1,5 @@
 use micup::{
-    model::{Message, image_data},
+    model::{Message, User, UserProfile, image_data},
     rest::CrosspostSource,
 };
 use serde_json::json;
@@ -74,4 +74,24 @@ fn received_messages_expose_typed_embed_fields() {
             .len(),
         1
     );
+}
+
+#[test]
+fn account_models_preserve_unrecognized_wire_fields() {
+    let user: User = serde_json::from_value(json!({
+        "id":"1","username":"sample","future_user_field":{"enabled":true}
+    }))
+    .unwrap();
+    assert_eq!(user.extra["future_user_field"]["enabled"], true);
+
+    let profile: UserProfile = serde_json::from_value(json!({
+        "user":{"id":"1","username":"sample"},
+        "user_profile":{"bio":"hello","future_profile_field":2},
+        "profile_badges":[{"key":"early","kind":"badge","label":"Early","future_badge_field":3}],
+        "future_profile_response":4
+    }))
+    .unwrap();
+    assert_eq!(profile.extra["future_profile_response"], 4);
+    assert_eq!(profile.profile.unwrap().extra["future_profile_field"], 2);
+    assert_eq!(profile.badges[0].extra["future_badge_field"], 3);
 }
