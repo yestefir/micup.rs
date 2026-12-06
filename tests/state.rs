@@ -121,6 +121,19 @@ fn cache_tracks_thread_permissions_and_guild_lifecycle() {
     assert!(state.voice_members("10", "32").is_empty());
     apply(
         &state,
+        "GUILD_MEMBER_ADD",
+        json!({"guild_id":"10","user":{"id":"23","username":"stale"},"roles":[]}),
+    );
+    apply(
+        &state,
+        "GUILD_SYNC",
+        json!({"id":"10","roles":[{"id":"10","position":0,"permissions":0}],
+            "members":[{"user":{"id":"22","username":"guest"},"roles":[]}]}),
+    );
+    assert_eq!(state.member_count("10"), 1);
+    assert!(state.member("10", "23").is_none());
+    apply(
+        &state,
         "GUILD_DELETE",
         json!({"id":"10","unavailable":true}),
     );

@@ -142,6 +142,7 @@ impl Cache {
         }
         guild.info = json!({"id":id,"unavailable":false});
         guild.roles.clear();
+        guild.members.clear();
         guild.update_info(data);
         guild.voices.clear();
         for member in array(data, "members") {
