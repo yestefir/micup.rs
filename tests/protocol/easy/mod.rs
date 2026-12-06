@@ -50,7 +50,11 @@ async fn easy_client_routes_gateway_interactions_and_stops_cleanly() {
             assert_eq!(serde_json::from_slice::<Value>(&body).unwrap()["name"], "ping");
             reply(http, "200 OK", "", json!({"id":"19","application_id":"11","name":"ping","type":1})).await;
             packet(&mut ws, json!({"op":0,"t":"FAIL_TEST","s":2,"d":{}})).await;
-            for (sequence, kind, data) in [(3, 3, json!({"custom_id":"button"})), (4, 2, json!({"name":"ping"}))] {
+            for (sequence, kind, data) in [
+                (3, 3, json!({"custom_id":"button"})),
+                (4, 2, json!({"name":"ping"})),
+                (5, 2, json!({"name":"fail"})),
+            ] {
                 packet(&mut ws, json!({"op":0,"t":"INTERACTION_CREATE","s":sequence,"d":{
                     "id":(20 + sequence).to_string(),"application_id":"11","token":"test","type":kind,"data":data
                 }})).await;
@@ -58,6 +62,13 @@ async fn easy_client_routes_gateway_interactions_and_stops_cleanly() {
             let (http, head, body) = read_request(&listener).await;
             assert!(head.starts_with("post /api/v1/interactions/24/test/callback http/1.1"));
             assert_eq!(serde_json::from_slice::<Value>(&body).unwrap(), json!({"type":4,"data":{"content":"pong","flags":64}}));
+            reply(http, "200 OK", "", Value::Null).await;
+            let (http, head, body) = read_request(&listener).await;
+            assert!(head.starts_with("post /api/v1/interactions/25/test/callback http/1.1"));
+            assert_eq!(
+                serde_json::from_slice::<Value>(&body).unwrap(),
+                json!({"type":4,"data":{"content":"Something went wrong while running this command.","flags":64}})
+            );
             reply(http, "200 OK", "", Value::Null).await;
             assert_eq!(next_packet(&mut ws).await, json!({"op":3,"d":{
                 "status":"invisible","afk":false,"mobile":false,"custom_status":null
@@ -81,6 +92,7 @@ async fn easy_client_routes_gateway_interactions_and_stops_cleanly() {
         client.set_custom_status(Some(CustomStatus::text("Testing"))).unwrap();
         assert!(client.set_custom_status(Some(CustomStatus::text("🧪".repeat(65)))).is_err());
         client.command("ping", |mut interaction| async move { interaction.reply(&MessageBody::text("pong"), true).await }).unwrap();
+        client.command("fail", |_| async { Err(Error::Gateway("route failed")) }).unwrap();
         let wait = client.await_interaction(|event| event.custom_id() == Some("button"), Some(Duration::from_secs(3)));
         let cancelled = client.await_interaction(|_| false, None);
         assert!(!client.is_ready());

@@ -11,7 +11,7 @@ mod startup;
 mod wait;
 
 pub use commands::{CommandSync, CommandSyncOptions};
-pub use dispatch::HandlerErrors;
+pub use dispatch::{ErrorReply, ErrorReplyHandler, HandlerErrors};
 pub use paginate::{
     PageLabels, PageTarget, PaginateOptions, PaginateReason, PaginateResult, Paginator,
 };
@@ -57,6 +57,7 @@ pub struct ClientOptions {
     pub register_on_start: Option<CommandSyncOptions>,
     pub logger: Option<Logger>,
     pub handler_errors: HandlerErrors,
+    pub error_reply: ErrorReply,
 }
 
 impl Default for ClientOptions {
@@ -69,6 +70,7 @@ impl Default for ClientOptions {
             register_on_start: None,
             logger: None,
             handler_errors: HandlerErrors::default(),
+            error_reply: ErrorReply::default(),
         }
     }
 }
@@ -88,6 +90,7 @@ pub struct Client {
     shutdown: broadcast::Sender<()>,
     interactions: broadcast::Sender<Arc<Interaction>>,
     handler_errors: HandlerErrors,
+    error_reply: ErrorReply,
     on_handler_error: Option<dispatch::HandlerErrorCallback>,
 }
 
@@ -140,6 +143,7 @@ impl Client {
             shutdown: broadcast::channel(1).0,
             interactions: broadcast::channel(128).0,
             handler_errors: options.handler_errors,
+            error_reply: options.error_reply,
             on_handler_error: None,
         })
     }

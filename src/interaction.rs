@@ -7,19 +7,32 @@ use crate::{
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
 pub enum ReplyState {
     #[default]
-    Fresh,
-    Deferred,
-    Replied,
+    Fresh = 0,
+    Deferred = 1,
+    Replied = 2,
     /// Autocomplete and modal callbacks acknowledge without creating a message.
-    Acknowledged,
+    Acknowledged = 3,
 }
 
+impl ReplyState {
+    fn from_byte(value: u8) -> Self {
+        match value {
+            1 => Self::Deferred,
+            2 => Self::Replied,
+            3 => Self::Acknowledged,
+            _ => Self::Fresh,
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct InteractionContext {
     rest: RestClient,
     interaction: Interaction,
-    state: ReplyState,
+    state: std::sync::Arc<std::sync::atomic::AtomicU8>,
 }
 
 impl RestClient {
@@ -27,7 +40,7 @@ impl RestClient {
         InteractionContext {
             rest: self.clone(),
             interaction,
-            state: ReplyState::Fresh,
+            state: std::sync::Arc::default(),
         }
     }
 }
@@ -38,21 +51,21 @@ impl InteractionContext {
     }
 
     pub fn state(&self) -> ReplyState {
-        self.state
+        ReplyState::from_byte(self.state.load(std::sync::atomic::Ordering::Acquire))
     }
 
     pub async fn reply(&mut self, message: &MessageBody, ephemeral: bool) -> Result<()> {
         self.require_fresh()?;
         let message = ephemeral_body(message, ephemeral);
         self.rest.respond(&self.interaction, &message).await?;
-        self.state = ReplyState::Replied;
+        self.set_state(ReplyState::Replied);
         Ok(())
     }
 
     pub async fn defer_reply(&mut self, ephemeral: bool) -> Result<()> {
         self.require_fresh()?;
         self.rest.defer(&self.interaction, ephemeral).await?;
-        self.state = ReplyState::Deferred;
+        self.set_state(ReplyState::Deferred);
         Ok(())
     }
 
@@ -61,28 +74,28 @@ impl InteractionContext {
         self.rest
             .update_component_message(&self.interaction, message)
             .await?;
-        self.state = ReplyState::Replied;
+        self.set_state(ReplyState::Replied);
         Ok(())
     }
 
     pub async fn defer_update(&mut self) -> Result<()> {
         self.require_fresh()?;
         self.rest.defer_update(&self.interaction).await?;
-        self.state = ReplyState::Deferred;
+        self.set_state(ReplyState::Deferred);
         Ok(())
     }
 
     pub async fn autocomplete(&mut self, choices: &[CommandChoice]) -> Result<()> {
         self.require_fresh()?;
         self.rest.autocomplete(&self.interaction, choices).await?;
-        self.state = ReplyState::Acknowledged;
+        self.set_state(ReplyState::Acknowledged);
         Ok(())
     }
 
     pub async fn show_modal(&mut self, modal: &Modal) -> Result<()> {
         self.require_fresh()?;
         self.rest.show_modal(&self.interaction, modal).await?;
-        self.state = ReplyState::Acknowledged;
+        self.set_state(ReplyState::Acknowledged);
         Ok(())
     }
 
@@ -101,7 +114,7 @@ impl InteractionContext {
             .rest
             .edit_interaction_response_with_files(&self.interaction, message, files)
             .await?;
-        self.state = ReplyState::Replied;
+        self.set_state(ReplyState::Replied);
         Ok(edited)
     }
 
@@ -126,17 +139,22 @@ impl InteractionContext {
     }
 
     fn require_fresh(&self) -> Result<()> {
-        if self.state != ReplyState::Fresh {
+        if self.state() != ReplyState::Fresh {
             return Err(Error::InteractionAlreadyAcknowledged);
         }
         Ok(())
     }
 
     fn require_message_callback(&self) -> Result<()> {
-        if !matches!(self.state, ReplyState::Deferred | ReplyState::Replied) {
+        if !matches!(self.state(), ReplyState::Deferred | ReplyState::Replied) {
             return Err(Error::InteractionUnanswered);
         }
         Ok(())
+    }
+
+    fn set_state(&self, state: ReplyState) {
+        self.state
+            .store(state as u8, std::sync::atomic::Ordering::Release);
     }
 }
 

@@ -52,6 +52,8 @@ Standart olayları `events::MESSAGE_CREATE.decode(&event)` gibi tipli sabitlerle
 
 `MicupClientOptions` veya `ClientOptions` üzerinden bir `Logger` vererek oturum olaylarını ve izin uyarılarını alabilirsiniz. `HandlerErrors::Report`, işleyici hatasını bildirir ve diğer dinleyicileri çalıştırmaya devam eder.
 
+Kolay istemcide etkileşim rotası hata verdiğinde varsayılan olarak gizli bir yanıt gönderilir. `ClientOptions::error_reply` alanını `ErrorReply::Disabled`, `ErrorReply::Text` veya `ErrorReply::Handler` ile ayarlayabilirsiniz. Varsayılan metin varsa katalogdaki `error.generic` çevirisini kullanır.
+
 Sunucu üyelerinin tam listesini arka planda almak için `SessionOptions::track_members` seçeneğini açın. `Session::member_inventories` ve `ShardManager::member_inventories` üye kimliklerini, bot bilgisini ve sunucunun erişilebilirliğini döndürür. `complete` alanı REST sayfalamasının tamamlandığını gösterir.
 
 `send_message_with_files` ile multipart mesaj gönderebilir, `upload_attachment` ile dosyayı imzalı adreslere aktarıp `MessageBody::uploads` listesine ekleyebilirsiniz. Mesaj sayfalama, arama, iletme, sabitleme ve tepki işlemleri de desteklenir.
