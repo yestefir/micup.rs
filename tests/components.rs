@@ -53,6 +53,22 @@ fn encodes_buttons_and_selects_and_disables_interactive_controls() {
 }
 
 #[test]
+fn select_helpers_match_the_supported_component_types_and_default_values() {
+    use micup::model::components::{SelectDefault, SelectDefaultKind, is_select_type};
+
+    assert!(is_select_type(3));
+    assert!((5..=8).all(is_select_type));
+    assert!(!is_select_type(2));
+    assert!(!is_select_type(4));
+    assert_eq!(SelectDefault::user("123").kind, SelectDefaultKind::User);
+    assert_eq!(SelectDefault::role("234").kind, SelectDefaultKind::Role);
+    assert_eq!(
+        SelectDefault::channel("345").kind,
+        SelectDefaultKind::Channel
+    );
+}
+
+#[test]
 fn builds_modal_rows_and_rejects_duplicate_fields() {
     let mut notes = TextInput::new(TextInputStyle::Paragraph, "notes", "Notes");
     notes.required = Some(false);

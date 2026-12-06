@@ -55,6 +55,33 @@ pub struct SelectDefault {
     pub kind: SelectDefaultKind,
 }
 
+impl SelectDefault {
+    pub fn user(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            kind: SelectDefaultKind::User,
+        }
+    }
+
+    pub fn role(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            kind: SelectDefaultKind::Role,
+        }
+    }
+
+    pub fn channel(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            kind: SelectDefaultKind::Channel,
+        }
+    }
+}
+
+pub fn is_select_type(component_type: u8) -> bool {
+    matches!(component_type, 3 | 5..=8)
+}
+
 #[derive(Clone, Debug)]
 pub struct SelectMenu {
     pub kind: SelectKind,

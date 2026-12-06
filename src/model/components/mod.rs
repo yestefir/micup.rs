@@ -6,7 +6,9 @@ mod select;
 
 pub use buttons::{Button, ButtonStyle};
 pub use modal::{TextInput, TextInputStyle};
-pub use select::{SelectDefault, SelectDefaultKind, SelectKind, SelectMenu, SelectOption};
+pub use select::{
+    SelectDefault, SelectDefaultKind, SelectKind, SelectMenu, SelectOption, is_select_type,
+};
 
 use super::{MessageBody, limits};
 use crate::{Error, Result};
