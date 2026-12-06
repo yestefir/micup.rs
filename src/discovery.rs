@@ -3,6 +3,7 @@ use reqwest::{Response, StatusCode, Url};
 use serde::Deserialize;
 
 pub const DEFAULT_ORIGIN: &str = "https://micup.gg";
+const MAX_DISCOVERY_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, Debug)]
 pub struct Endpoints {
@@ -78,7 +79,8 @@ async fn fetch_endpoints(http: &reqwest::Client, origin: &Url) -> Result<Adverti
     if response.status() != StatusCode::OK {
         return Err(Error::Discovery("Micup discovery request failed"));
     }
-    let document: Document = serde_json::from_slice(&read_body(response, 1 << 20).await?)?;
+    let document: Document =
+        serde_json::from_slice(&read_body(response, MAX_DISCOVERY_BYTES).await?)?;
     Ok(document.endpoints)
 }
 

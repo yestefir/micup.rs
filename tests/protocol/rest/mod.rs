@@ -3,6 +3,7 @@ mod api_errors;
 mod attachments;
 mod audit;
 mod commands;
+mod discovery;
 mod expressions;
 mod forum;
 mod identity;
