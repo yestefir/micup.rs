@@ -31,6 +31,12 @@ mod tests {
     }
 
     #[test]
+    fn player_volume_clamps_finite_values() {
+        assert_eq!(super::super::player::normalize_volume(-1.0).unwrap(), 0.0);
+        assert_eq!(super::super::player::normalize_volume(3.0).unwrap(), 2.0);
+    }
+
+    #[test]
     fn rejects_non_finite_volume() {
         assert!(scale_volume(&[1], f32::NAN).is_err());
         assert!(scale_volume(&[1], f32::INFINITY).is_err());

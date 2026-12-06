@@ -2,7 +2,7 @@ mod lifecycle;
 
 use super::{
     AudioSource, PlaybackEnd, PlaybackOptions, Player, VoiceRoom, VoiceTrackOptions,
-    player::validate_volume,
+    player::normalize_volume,
 };
 use crate::{
     Error, Result,
@@ -78,7 +78,7 @@ impl VoiceConnection {
         channel: &str,
         options: VoiceConnectionOptions,
     ) -> Result<Self> {
-        validate_volume(options.volume)?;
+        let volume = normalize_volume(options.volume)?;
         if session
             .state()
             .bot_permissions(guild, Some(channel))
@@ -96,7 +96,7 @@ impl VoiceConnection {
             active: Mutex::new(None),
             operation: Mutex::new(()),
             status: SyncMutex::new(VoiceStatus::Connecting),
-            volume: SyncMutex::new(options.volume),
+            volume: SyncMutex::new(volume),
             events: broadcast::channel(64).0,
             runtime: Handle::current(),
         });
@@ -177,14 +177,14 @@ impl VoiceConnection {
         *self.0.volume.lock().expect("voice volume lock poisoned")
     }
 
-    pub async fn set_volume(&self, volume: f32) -> Result<()> {
-        validate_volume(volume)?;
+    pub async fn set_volume(&self, volume: f32) -> Result<f32> {
+        let volume = normalize_volume(volume)?;
         let active = self.0.active.lock().await;
         *self.0.volume.lock().expect("voice volume lock poisoned") = volume;
         if let Some(active) = active.as_ref() {
             active.player.set_volume(volume)?;
         }
-        Ok(())
+        Ok(volume)
     }
 
     /// Replaces the LiveKit room with the latest grant for this membership.

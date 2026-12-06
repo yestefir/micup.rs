@@ -38,6 +38,7 @@ fn samples(values: &[i16]) -> Vec<u8> {
 async fn raw_playback_scales_and_pads_the_final_stereo_frame() {
     let track = Recording::default();
     let player = Player::new(track.clone());
+    assert_eq!(player.set_volume(3.0).unwrap(), 2.0);
     player.set_volume(2.0).unwrap();
     let mut pcm = vec![20_000; SAMPLES_PER_FRAME];
     pcm.extend([-20_000, 1_000]);

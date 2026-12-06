@@ -120,8 +120,8 @@ impl<T: PcmTrack> Player<T> {
         self.0.state.lock().expect("player lock poisoned").volume
     }
 
-    pub fn set_volume(&self, volume: f32) -> Result<()> {
-        validate_volume(volume)?;
+    pub fn set_volume(&self, volume: f32) -> Result<f32> {
+        let volume = normalize_volume(volume)?;
         let mut state = self.0.state.lock().expect("player lock poisoned");
         state.volume = volume;
         if let Some(active) = &state.active {
@@ -129,7 +129,7 @@ impl<T: PcmTrack> Player<T> {
                 .signals
                 .send_modify(|control| control.volume = volume);
         }
-        Ok(())
+        Ok(volume)
     }
 
     pub fn pause(&self) -> bool {
@@ -179,10 +179,8 @@ impl<T: PcmTrack> Player<T> {
 
     /// Streams a track to completion. Starting a new track stops the current one.
     pub async fn play(&self, source: AudioSource, options: PlaybackOptions) -> Result<PlaybackEnd> {
-        if let Some(volume) = options.volume {
-            validate_volume(volume)?;
-        }
-        let (_lease, mut signals) = self.start(options.volume);
+        let volume = options.volume.map(normalize_volume).transpose()?;
+        let (_lease, mut signals) = self.start(volume);
         let _turn = self.0.turn.lock().await;
         if signals.borrow().stopped {
             return Ok(PlaybackEnd::Stopped);
@@ -307,12 +305,9 @@ async fn pump<T: PcmTrack>(
     }
 }
 
-pub(super) fn validate_volume(volume: f32) -> Result<()> {
-    if (MIN_VOLUME..=MAX_VOLUME).contains(&volume) {
-        Ok(())
-    } else {
-        Err(Error::Configuration(
-            "Micup audio volume must be between 0 and 2",
-        ))
+pub(super) fn normalize_volume(volume: f32) -> Result<f32> {
+    if !volume.is_finite() {
+        return Err(Error::Configuration("Micup audio volume must be finite"));
     }
+    Ok(volume.clamp(MIN_VOLUME, MAX_VOLUME))
 }
