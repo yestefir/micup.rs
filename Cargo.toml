@@ -6,15 +6,31 @@ description = "Async Rust SDK for Micup bots"
 license = "MIT"
 readme = "README.md"
 
+[features]
+voice = ["dep:livekit", "tokio/io-util", "tokio/process"]
+
 [dependencies]
+base64 = "0.22"
+bitflags = "2"
+bytes = "1"
 futures-util = { version = "0.3", features = ["sink"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+getrandom = "0.4"
+livekit = { version = "0.12.2", optional = true, features = ["rustls-tls-webpki-roots"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
+time = { version = "0.3", features = ["formatting", "parsing"] }
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
+unicode-general-category = "1"
 url = "2"
+zstd = "0.14"
 
 [dev-dependencies]
+ring = "0.17"
 tokio = { version = "1", features = ["io-util", "rt-multi-thread", "signal"] }
+
+[[example]]
+name = "voice_play"
+required-features = ["voice"]

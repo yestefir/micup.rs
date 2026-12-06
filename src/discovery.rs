@@ -21,7 +21,7 @@ struct Document {
 #[derive(Deserialize)]
 struct AdvertisedEndpoints {
     api_public: String,
-    gateway: String,
+    gateway: Option<String>,
     media: Option<String>,
     static_cdn: Option<String>,
     invite: Option<String>,
@@ -29,28 +29,18 @@ struct AdvertisedEndpoints {
 
 impl Endpoints {
     pub(crate) async fn discover(http: &reqwest::Client, raw_origin: &str) -> Result<Self> {
-        let origin = parse(raw_origin, &["http", "https"])
-            .filter(|url| url.path() == "/" && url.query().is_none())
-            .filter(|url| url.scheme() == "https" || is_loopback(url))
-            .ok_or(Error::Configuration("invalid Micup origin"))?;
-        let url = origin
-            .join("/.well-known/fluxer")
-            .map_err(|_| Error::Configuration("invalid Micup origin"))?;
-        let response = http.get(url).send().await.map_err(Error::http)?;
-        if response.status() != StatusCode::OK {
-            return Err(Error::Discovery("Micup discovery request failed"));
-        }
-        let document: Document = serde_json::from_slice(&read_body(response, 1 << 20).await?)?;
-        let advertised = document.endpoints;
-        let api = parse(&advertised.api_public, &["http", "https"])
-            .filter(|url| url.origin() == origin.origin() && url.query().is_none())
-            .ok_or(Error::Discovery("Micup API origin mismatch"))?;
+        let origin = parse_origin(raw_origin)?;
+        let advertised = fetch_endpoints(http, &origin).await?;
+        let api = validate_api(&advertised.api_public, &origin)?;
         let gateway_scheme = if origin.scheme() == "https" {
             "wss"
         } else {
             "ws"
         };
-        let gateway = parse(&advertised.gateway, &[gateway_scheme])
+        let gateway = advertised
+            .gateway
+            .as_deref()
+            .and_then(|gateway| parse(gateway, &[gateway_scheme]))
             .filter(|url| {
                 url.host() == origin.host()
                     && url.port_or_known_default() == origin.port_or_known_default()
@@ -67,7 +57,38 @@ impl Endpoints {
     }
 }
 
-fn is_loopback(url: &Url) -> bool {
+pub(crate) async fn discover_api(http: &reqwest::Client, raw_origin: &str) -> Result<Url> {
+    let origin = parse_origin(raw_origin)?;
+    let advertised = fetch_endpoints(http, &origin).await?;
+    validate_api(&advertised.api_public, &origin)
+}
+
+fn parse_origin(raw: &str) -> Result<Url> {
+    parse(raw, &["http", "https"])
+        .filter(|url| url.path() == "/" && url.query().is_none())
+        .filter(|url| url.scheme() == "https" || is_loopback(url))
+        .ok_or(Error::Configuration("invalid Micup origin"))
+}
+
+async fn fetch_endpoints(http: &reqwest::Client, origin: &Url) -> Result<AdvertisedEndpoints> {
+    let url = origin
+        .join("/.well-known/fluxer")
+        .expect("validated Micup origin");
+    let response = http.get(url).send().await.map_err(Error::http)?;
+    if response.status() != StatusCode::OK {
+        return Err(Error::Discovery("Micup discovery request failed"));
+    }
+    let document: Document = serde_json::from_slice(&read_body(response, 1 << 20).await?)?;
+    Ok(document.endpoints)
+}
+
+fn validate_api(raw: &str, origin: &Url) -> Result<Url> {
+    parse(raw, &["http", "https"])
+        .filter(|url| url.origin() == origin.origin() && url.query().is_none())
+        .ok_or(Error::Discovery("Micup API origin mismatch"))
+}
+
+pub(crate) fn is_loopback(url: &Url) -> bool {
     match url.host() {
         Some(url::Host::Domain(host)) => host == "localhost",
         Some(url::Host::Ipv4(address)) => address.is_loopback(),
@@ -76,11 +97,11 @@ fn is_loopback(url: &Url) -> bool {
     }
 }
 
-fn web_url(raw: &str) -> Option<Url> {
-    parse(raw, &["http", "https"])
+pub(crate) fn web_url(raw: &str) -> Option<Url> {
+    parse(raw, &["http", "https"]).filter(|url| url.query().is_none())
 }
 
-fn parse(raw: &str, schemes: &[&str]) -> Option<Url> {
+pub(crate) fn parse(raw: &str, schemes: &[&str]) -> Option<Url> {
     let url = Url::parse(raw).ok()?;
     (schemes.contains(&url.scheme())
         && url.has_host()
