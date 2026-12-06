@@ -6,7 +6,7 @@
 
 ## Başlangıç
 
-Uygulamanızın bağımlılıklarına `micup = { path = "../micup.rs" }` ekleyin. `MICUP_BOT_TOKEN` ortam değişkenini ayarladıktan sonra bu dizinde örneği çalıştırın. Bot, `!ping` mesajına `pong` yanıtı verir.
+Uygulamanızın bağımlılıklarına `micup = { package = "micup-rs", version = "0.1.0" }` ekleyin. Rust kodunda crate adı `micup` olarak kalır. `MICUP_BOT_TOKEN` ortam değişkenini ayarladıktan sonra bu dizinde örneği çalıştırın. Bot, `!ping` mesajına `pong` yanıtı verir.
 
 ```sh
 cargo run --example ping

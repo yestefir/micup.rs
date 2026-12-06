@@ -1,10 +1,18 @@
 [package]
-name = "micup"
+name = "micup-rs"
 version = "0.1.0"
 edition = "2024"
 description = "Async Rust SDK for Micup bots"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/yestefir/micup.rs"
+documentation = "https://docs.rs/micup-rs"
+keywords = ["micup", "bot", "api", "gateway", "async"]
+categories = ["api-bindings", "asynchronous"]
+exclude = [".cargo/**", "AGENTS.md"]
+
+[lib]
+name = "micup"
 
 [features]
 voice = ["dep:livekit", "tokio/io-util", "tokio/process"]

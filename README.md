@@ -6,7 +6,7 @@ The `micup` crate provides endpoint discovery, authenticated JSON REST, and supe
 
 ## Quick start
 
-Add `micup = { path = "../micup.rs" }` to your application's dependencies. Run the bundled example from this directory with `MICUP_BOT_TOKEN` set.
+Add `micup = { package = "micup-rs", version = "0.1.0" }` to your application's dependencies. The crate remains available as `micup` in Rust code. Run the bundled example from this directory with `MICUP_BOT_TOKEN` set.
 
 ```sh
 cargo run --example ping
