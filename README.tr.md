@@ -54,6 +54,8 @@ Standart olayları `events::MESSAGE_CREATE.decode(&event)` gibi tipli sabitlerle
 
 Kolay istemcide etkileşim rotası hata verdiğinde varsayılan olarak gizli bir yanıt gönderilir. `ClientOptions::error_reply` alanını `ErrorReply::Disabled`, `ErrorReply::Text` veya `ErrorReply::Handler` ile ayarlayabilirsiniz. Varsayılan metin varsa katalogdaki `error.generic` çevirisini kullanır.
 
+Açılışta komut eşitleme varsayılan olarak 15 saniyeye kadar istemcinin hazır olmasını bekler. Süreyi `ClientOptions::ready_timeout` ile değiştirebilir, komutları çevirmeyi kapatmak için `localize_commands` alanını `false` yapabilirsiniz.
+
 Sunucu üyelerinin tam listesini arka planda almak için `SessionOptions::track_members` seçeneğini açın. `Session::member_inventories` ve `ShardManager::member_inventories` üye kimliklerini, bot bilgisini ve sunucunun erişilebilirliğini döndürür. `complete` alanı REST sayfalamasının tamamlandığını gösterir.
 
 `send_message_with_files` ile multipart mesaj gönderebilir, `upload_attachment` ile dosyayı imzalı adreslere aktarıp `MessageBody::uploads` listesine ekleyebilirsiniz. Mesaj sayfalama, arama, iletme, sabitleme ve tepki işlemleri de desteklenir.

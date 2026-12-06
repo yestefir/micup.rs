@@ -24,7 +24,7 @@ impl Client {
         if let Some(scope) = &self.register_on_start
             && !self.command_definitions().is_empty()
         {
-            self.wait_until_ready(Duration::from_secs(15)).await?;
+            self.wait_until_ready(self.ready_timeout).await?;
             self.register_commands(scope).await?;
         }
         Ok(())

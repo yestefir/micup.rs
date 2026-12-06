@@ -1,10 +1,10 @@
 use crate::support::{discover, read_request, reply};
 use micup::{
     easy::{Client, ClientOptions, CommandSync, CommandSyncOptions, Shards},
-    model::{CommandDefinition, CommandOption},
+    model::{CommandDefinition, CommandOption, locale::MessageCatalog},
 };
 use serde_json::{Value, json};
-use std::time::Duration;
+use std::{collections::BTreeMap, time::Duration};
 use tokio::{net::TcpListener, time::timeout};
 
 #[tokio::test]
@@ -28,18 +28,49 @@ async fn reconciles_guild_commands_without_rewriting_unchanged_definitions() {
             assert!(head.starts_with("patch /api/v1/applications/11/guilds/10/commands/22 http/1.1"));
             let body: Value = serde_json::from_slice(&body).unwrap();
             assert_eq!(body["description"], "New clock");
+            assert!(body["name_localizations"].as_object().is_none_or(|values| values.is_empty()));
             assert_eq!(body.get("default_member_permissions"), Some(&Value::Null));
             reply(socket, "200 OK", "", json!({"id":"22","application_id":"11","type":1,"name":"clock","description":"New clock"})).await;
             let (socket, head, body) = read_request(&listener).await;
             assert!(head.starts_with("post /api/v1/applications/11/guilds/10/commands http/1.1"));
-            assert_eq!(serde_json::from_slice::<Value>(&body).unwrap()["name"], "notes");
+            let body: Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(body["name"], "notes");
+            assert!(body["name_localizations"].as_object().is_none_or(|values| values.is_empty()));
             reply(socket, "200 OK", "", json!({"id":"24","application_id":"11","type":1,"name":"notes","description":"Notes"})).await;
             let (socket, head, _) = read_request(&listener).await;
             assert!(head.starts_with("delete /api/v1/applications/11/guilds/10/commands/23 http/1.1"));
             reply(socket, "204 No Content", "", Value::Null).await;
         });
 
-        let mut client = Client::connect_to(&format!("http://{addr}"), "test-token", ClientOptions { shards: Shards::Disabled, ..ClientOptions::default() }).await.unwrap();
+        let catalog = MessageCatalog::new(
+            "en-US",
+            BTreeMap::from([
+                (
+                    "en-US".into(),
+                    BTreeMap::from([
+                        ("clock.name".into(), "clock".into()),
+                        ("notes.name".into(), "notes".into()),
+                    ]),
+                ),
+                ("tr".into(), BTreeMap::from([
+                    ("clock.name".into(), "saat".into()),
+                    ("notes.name".into(), "notlar".into()),
+                ])),
+            ]),
+        )
+        .unwrap();
+        let mut client = Client::connect_to(
+            &format!("http://{addr}"),
+            "test-token",
+            ClientOptions {
+                shards: Shards::Disabled,
+                catalog: Some(catalog),
+                localize_commands: false,
+                ..ClientOptions::default()
+            },
+        )
+        .await
+        .unwrap();
         let mut ping = CommandDefinition::slash("ping", "Ping");
         ping.options.push(CommandOption::new(3, "echo", "Value"));
         client.define_command(ping).unwrap();

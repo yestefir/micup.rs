@@ -58,6 +58,8 @@ pub struct ClientOptions {
     pub logger: Option<Logger>,
     pub handler_errors: HandlerErrors,
     pub error_reply: ErrorReply,
+    pub ready_timeout: Duration,
+    pub localize_commands: bool,
 }
 
 impl Default for ClientOptions {
@@ -71,6 +73,8 @@ impl Default for ClientOptions {
             logger: None,
             handler_errors: HandlerErrors::default(),
             error_reply: ErrorReply::default(),
+            ready_timeout: Duration::from_secs(15),
+            localize_commands: true,
         }
     }
 }
@@ -91,6 +95,8 @@ pub struct Client {
     interactions: broadcast::Sender<Arc<Interaction>>,
     handler_errors: HandlerErrors,
     error_reply: ErrorReply,
+    ready_timeout: Duration,
+    localize_commands: bool,
     on_handler_error: Option<dispatch::HandlerErrorCallback>,
 }
 
@@ -144,6 +150,8 @@ impl Client {
             interactions: broadcast::channel(128).0,
             handler_errors: options.handler_errors,
             error_reply: options.error_reply,
+            ready_timeout: options.ready_timeout,
+            localize_commands: options.localize_commands,
             on_handler_error: None,
         })
     }

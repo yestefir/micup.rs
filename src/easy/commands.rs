@@ -43,7 +43,9 @@ impl Client {
     pub async fn register_commands(&self, scope: &CommandSyncOptions) -> Result<CommandSync> {
         let _sync = self.command_sync.lock().await;
         let localized;
-        let wanted = if let Some(catalog) = self.catalog() {
+        let wanted = if self.localize_commands
+            && let Some(catalog) = self.catalog()
+        {
             localized = catalog.localize_commands(&self.definitions, scope.strict_localization)?;
             &localized
         } else {
