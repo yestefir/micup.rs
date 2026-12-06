@@ -1,6 +1,8 @@
 use super::{EmbedAuthor, EmbedField, EmbedFooter};
 use crate::model::vec_or_default;
 use serde::Deserialize;
+use serde_json::Value;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Embed {
@@ -23,6 +25,8 @@ pub struct Embed {
     pub nsfw: Option<bool>,
     #[serde(default, deserialize_with = "vec_or_default")]
     pub children: Vec<Embed>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -34,12 +38,16 @@ pub struct EmbedMedia {
     pub duration: Option<f64>,
     pub description: Option<String>,
     pub content_type: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct EmbedProvider {
     pub name: String,
     pub url: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -47,6 +55,8 @@ pub struct EmbedAuthorInfo {
     #[serde(flatten)]
     pub author: EmbedAuthor,
     pub proxy_icon_url: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -54,4 +64,6 @@ pub struct EmbedFooterInfo {
     #[serde(flatten)]
     pub footer: EmbedFooter,
     pub proxy_icon_url: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }

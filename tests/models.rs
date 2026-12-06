@@ -47,10 +47,22 @@ fn image_data_encodes_nonempty_bytes_as_a_data_url() {
 fn received_messages_expose_typed_embed_fields() {
     let message: Message = serde_json::from_value(json!({
         "id":"1","channel_id":"2","author":{"id":"3","username":"sample"},
-        "embeds":[{"title":"Notice","fields":[{"name":"State","value":"Ready"}],"children":[{"type":"rich"}]}]
+        "embeds":[{"title":"Notice","future_embed":true,
+            "image":{"url":"https://media.example/image.png","future_media":7},
+            "author":{"name":"Reporter","proxy_icon_url":"https://media.example/icon.png","future_author":8},
+            "fields":[{"name":"State","value":"Ready"}],"children":[{"type":"rich"}]}]
     }))
     .unwrap();
     assert_eq!(message.embeds[0].title.as_deref(), Some("Notice"));
+    assert_eq!(message.embeds[0].extra["future_embed"], true);
+    assert_eq!(
+        message.embeds[0].image.as_ref().unwrap().extra["future_media"],
+        7
+    );
+    assert_eq!(
+        message.embeds[0].author.as_ref().unwrap().extra["future_author"],
+        8
+    );
     assert_eq!(message.embeds[0].fields[0].name, "State");
     assert_eq!(
         message
