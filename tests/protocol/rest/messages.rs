@@ -7,11 +7,97 @@ use micup::{
         embeds::{EmbedBuilder, attachment_url},
         message_reference_type,
     },
-    rest::{MessageCursor, MessageForward},
+    rest::{MessageCursor, MessageForward, error_codes},
 };
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::{net::TcpListener, time::timeout};
+
+#[tokio::test]
+async fn send_dm_preserves_new_conversation_quota_error_without_long_retry() {
+    timeout(Duration::from_secs(3), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            discover(
+                &listener,
+                &format!("http://{addr}/api"),
+                &format!("ws://{addr}/gateway"),
+            )
+            .await;
+            let (socket, head, _) = read_request(&listener).await;
+            assert!(head.starts_with("post /api/v1/users/@me/channels http/1.1"));
+            reply(
+                socket,
+                "429 Too Many Requests",
+                "retry-after: 60\r\n",
+                json!({"code":"NEW_DM_RATE_LIMITED","retry_after":60}),
+            )
+            .await;
+        });
+        let client = MicupClient::connect_to(&format!("http://{addr}"), "test-token")
+            .await
+            .unwrap();
+        let error = client
+            .rest
+            .send_dm("10", &MessageBody::text("hello"))
+            .await
+            .unwrap_err();
+        let Error::Api(api) = error else {
+            panic!("expected API error");
+        };
+        assert_eq!(api.code.as_deref(), Some(error_codes::NEW_DM_RATE_LIMITED));
+        assert!(api.is_rate_limited());
+        assert_eq!(api.retry_after, Some(Duration::from_secs(60)));
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn send_dm_preserves_spam_block_without_retrying_the_message() {
+    timeout(Duration::from_secs(3), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            discover(
+                &listener,
+                &format!("http://{addr}/api"),
+                &format!("ws://{addr}/gateway"),
+            )
+            .await;
+            let (socket, head, _) = read_request(&listener).await;
+            assert!(head.starts_with("post /api/v1/users/@me/channels http/1.1"));
+            reply(socket, "200 OK", "", json!({"id":"20","type":1})).await;
+            let (socket, head, _) = read_request(&listener).await;
+            assert!(head.starts_with("post /api/v1/channels/20/messages http/1.1"));
+            reply(
+                socket,
+                "400 Bad Request",
+                "",
+                json!({"code":"SPAM_BLOCKED","message":"blocked"}),
+            )
+            .await;
+        });
+        let client = MicupClient::connect_to(&format!("http://{addr}"), "test-token")
+            .await
+            .unwrap();
+        let error = client
+            .rest
+            .send_dm("10", &MessageBody::text("hello"))
+            .await
+            .unwrap_err();
+        let Error::Api(api) = error else {
+            panic!("expected API error");
+        };
+        assert_eq!(api.status.as_u16(), 400);
+        assert_eq!(api.code.as_deref(), Some(error_codes::SPAM_BLOCKED));
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
 
 #[tokio::test]
 async fn forwards_selected_content_and_decodes_wrapped_and_flat_snapshots() {

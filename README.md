@@ -97,6 +97,7 @@ Use `define_command` and `register_commands` to reconcile commands in a guild or
 - Manage webhooks, emojis, stickers, and guild discovery through `RestClient`. Use `RestClient::execute_webhook` with a webhook token to post messages.
 - Use `MicupClient::bot_invite_url`, `MicupClient::invite_url`, and `MicupClient::media` to build OAuth, invite, and CDN URLs from discovered endpoints.
 - REST retries rate limits and retries transient transport or server errors for repeatable methods. API errors expose the HTTP status, API error code, field errors and retry delay.
+- DM creation can return `NEW_DM_RATE_LIMITED`; `send_dm` preserves its retry delay and returns immediately when it exceeds 30 seconds. `SPAM_BLOCKED` is returned without retrying. The quota and spam threshold are controlled by Micup.
 - Configure REST attempts and the repeated rejection guard with `RestOptions` on `connect_with_rest_options` or `ClientOptions::rest`. Requests in separate server rate-limit buckets can run concurrently.
 
 The Rust models, REST client, Gateway, easy client, and optional voice publisher share Micup wire types and constants.

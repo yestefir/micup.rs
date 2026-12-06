@@ -98,6 +98,8 @@ Sunucu ayarları, roller, üyeler, yasaklar ve denetim kayıtları REST üzerind
 
 REST deneme sayısını ve tekrarlayan retlerin sınırını `connect_with_rest_options` veya `ClientOptions::rest` üzerinden ayarlayabilirsiniz. Farklı hız sınırı gruplarındaki istekler paralel ilerleyebilir.
 
+Yeni bir DM kanalı açılırken `NEW_DM_RATE_LIMITED` hatası alınabilir. `send_dm`, yeniden deneme süresini API hatasında korur ve süre 30 saniyeyi aşıyorsa hemen döner. `SPAM_BLOCKED` hatası yeniden denenmez. Kota ve spam eşiği Micup tarafından belirlenir.
+
 ## Klasör düzeni
 
 - `src/gateway/` bağlantı, oturum, protokol, komut ve istek takibini içerir.
