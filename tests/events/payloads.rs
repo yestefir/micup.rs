@@ -14,6 +14,8 @@ fn message_update_exposes_forwarded_content_and_nullable_call_metadata() {
             "id":"20","channel_id":"30","nonce":"sample","call":null,
             "message_reference":{"type":1,"message_id":"40","attachment_ids":[]},
             "embeds":[{"title":"Updated","image":{"url":"https://media.example/image.png","width":320}}],
+            "mention_channels":[{"id":"31","name":"news","type":5,"future_channel_mention":true}],
+            "reactions":[{"count":2,"emoji":{"name":"wave"},"future_reaction":true}],
             "message_snapshots":[{"message":{"content":"snapshot","attachments":null}}],
             "users":[{"id":"12","username":"author"}],
             "future_key":true
@@ -35,6 +37,14 @@ fn message_update_exposes_forwarded_content_and_nullable_call_metadata() {
     let embed = &update.embeds.unwrap()[0];
     assert_eq!(embed.title.as_deref(), Some("Updated"));
     assert_eq!(embed.image.as_ref().unwrap().width, Some(320));
+    assert_eq!(
+        update.mention_channels.as_ref().unwrap()[0].extra["future_channel_mention"],
+        true
+    );
+    assert_eq!(
+        update.reactions.as_ref().unwrap()[0].extra["future_reaction"],
+        true
+    );
 
     let event = dispatch(
         "MESSAGE_UPDATE",

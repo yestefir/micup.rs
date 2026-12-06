@@ -89,4 +89,6 @@ pub struct MessageReaction {
     #[serde(default)]
     pub me: bool,
     pub emoji: Emoji,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }

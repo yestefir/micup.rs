@@ -72,6 +72,8 @@ pub struct ChannelMention {
     pub name: String,
     #[serde(rename = "type")]
     pub kind: Option<u16>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
