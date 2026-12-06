@@ -1,4 +1,4 @@
-use micup::{MicupClient, Session, SessionOptions, rest::GuildListQuery};
+use micup::{MicupClient, MicupUserSession, Session, SessionOptions, rest::GuildListQuery};
 use std::{env, error::Error, time::Duration};
 use tokio::time::timeout;
 
@@ -9,7 +9,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     if origin.trim().is_empty() || origin == micup::DEFAULT_ORIGIN {
         return Err("set MICUP_TEST_ORIGIN to the sandbox origin".into());
     }
-    let client = MicupClient::connect_to(&origin, token).await?;
+    let client = MicupClient::connect_to(&origin, &token).await?;
 
     let user = client.rest.current_user().await?;
     assert!(user.bot, "the credential must belong to a bot");
@@ -20,11 +20,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
     assert!(!application.id.is_empty());
     println!("REST application check passed");
 
-    let gateway = client.rest.gateway_info().await?;
-    assert!(
-        gateway.shards > 0,
-        "the API must recommend at least one shard"
-    );
+    let shards = client.recommended_shards().await?;
+    assert!(shards > 0, "the API must recommend at least one shard");
     let guilds = client
         .rest
         .current_user_guilds(GuildListQuery {
@@ -56,6 +53,16 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let session = client.new_session(SessionOptions::default())?;
     gateway_ready(&session).await?;
     println!("Gateway handshake check passed");
+
+    if let Ok(user_token) = env::var("MICUP_TEST_USER_TOKEN") {
+        if user_token == token {
+            return Err("bot and user smoke checks require separate credentials".into());
+        }
+        let user = MicupUserSession::connect_to(&origin, user_token).await?;
+        assert!(!user.user().bot, "the credential must belong to a user");
+        assert!(!user.user().id.is_empty());
+        println!("User identity check passed");
+    }
     Ok(())
 }
 
