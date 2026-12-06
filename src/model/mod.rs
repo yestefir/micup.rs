@@ -43,7 +43,7 @@ pub use guilds::{
 pub use interactions::{
     Interaction, InteractionData, InteractionGuild, InteractionOption, Modal, Resolved,
 };
-pub use media::{ImageFormat, ImageOptions, Media, invite_url};
+pub use media::{ImageFormat, ImageOptions, Media, image_data, invite_url};
 pub use mentions::{AllowedMentions, MentionKind};
 pub use messages::{
     AttachmentReference, ChannelMention, Emoji, Message, MessageAttachment, MessageBody,

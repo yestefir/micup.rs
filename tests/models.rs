@@ -1,4 +1,4 @@
-use micup::rest::CrosspostSource;
+use micup::{model::image_data, rest::CrosspostSource};
 use serde_json::json;
 
 #[test]
@@ -28,4 +28,14 @@ fn crosspost_source_exposes_the_sdk_guild_summary_fields() {
     assert_eq!(source.guild.badge_ids, ["featured"]);
     assert_eq!(source.guild.approximate_member_count, Some(120));
     assert_eq!(source.guild.extra["future_field"], 1);
+}
+
+#[test]
+fn image_data_encodes_nonempty_bytes_as_a_data_url() {
+    assert_eq!(
+        image_data("image/png", &[1, 2]).unwrap(),
+        "data:image/png;base64,AQI="
+    );
+    assert!(image_data("image/png", &[]).is_err());
+    assert!(image_data("", &[1]).is_err());
 }

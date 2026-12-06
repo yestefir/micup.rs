@@ -1,6 +1,19 @@
 use super::{Emoji, Guild, Member, Role, User};
 use crate::{Error, Result, discovery::web_url};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use url::Url;
+
+pub fn image_data(content_type: &str, data: &[u8]) -> Result<String> {
+    if content_type.is_empty() || data.is_empty() {
+        return Err(Error::Configuration(
+            "image data needs a content type and bytes",
+        ));
+    }
+    Ok(format!(
+        "data:{content_type};base64,{}",
+        STANDARD.encode(data)
+    ))
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ImageFormat {
