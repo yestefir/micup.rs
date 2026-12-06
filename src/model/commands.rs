@@ -58,6 +58,8 @@ pub struct CommandChoice {
     pub value: ChoiceValue,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub name_localizations: BTreeMap<String, String>,
+    #[serde(default, skip_serializing)]
+    pub name_localized: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -73,6 +75,7 @@ impl CommandChoice {
             name: name.into(),
             value: ChoiceValue::Text(value.into()),
             name_localizations: BTreeMap::new(),
+            name_localized: None,
         }
     }
 
@@ -81,6 +84,7 @@ impl CommandChoice {
             name: name.into(),
             value: ChoiceValue::Number(value.into()),
             name_localizations: BTreeMap::new(),
+            name_localized: None,
         }
     }
 }
@@ -111,6 +115,10 @@ pub struct CommandOption {
     pub name_localizations: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub description_localizations: BTreeMap<String, String>,
+    #[serde(default, skip_serializing)]
+    pub name_localized: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub description_localized: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub required: Option<bool>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -162,6 +170,8 @@ impl CommandOption {
             description: description.into(),
             name_localizations: BTreeMap::new(),
             description_localizations: BTreeMap::new(),
+            name_localized: None,
+            description_localized: None,
             required: None,
             choices: Vec::new(),
             options: Vec::new(),
@@ -211,4 +221,8 @@ pub struct Command {
     pub version: Option<String>,
     pub name_localizations: Option<BTreeMap<String, String>>,
     pub description_localizations: Option<BTreeMap<String, String>>,
+    pub name_localized: Option<String>,
+    pub description_localized: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }

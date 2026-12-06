@@ -73,6 +73,7 @@ fn localizes_nested_command_options_and_choices_without_replacing_explicit_value
         name: "Read".into(),
         value: ChoiceValue::Number(1.into()),
         name_localizations: Default::default(),
+        name_localized: None,
     });
     subcommand.options.push(field);
     group.options.push(subcommand);

@@ -1,5 +1,8 @@
 use micup::{
-    model::{Message, Role, User, UserProfile, VoiceState, image_data},
+    model::{
+        Command, CommandChoice, CommandOption, Message, Role, User, UserProfile, VoiceState,
+        image_data,
+    },
     rest::CrosspostSource,
 };
 use serde_json::json;
@@ -120,4 +123,37 @@ fn nested_guild_models_preserve_unrecognized_wire_fields() {
     }))
     .unwrap();
     assert_eq!(voice.extra["future_voice_field"], "kept");
+}
+
+#[test]
+fn command_models_expose_server_localized_labels() {
+    let command: Command = serde_json::from_value(json!({
+        "id":"1","application_id":"2","name":"greet","type":1,
+        "name_localized":"selam","description_localized":"Karşıla",
+        "future_command_field":true,
+        "options":[{"name":"target","type":3,"description":"Who?",
+            "name_localized":"hedef","description_localized":"Kime?",
+            "choices":[{"name":"Friend","name_localized":"Arkadaş","value":"friend"}]}]
+    }))
+    .unwrap();
+    assert_eq!(command.name_localized.as_deref(), Some("selam"));
+    assert_eq!(command.description_localized.as_deref(), Some("Karşıla"));
+    assert_eq!(command.extra["future_command_field"], true);
+    assert_eq!(command.options[0].name_localized.as_deref(), Some("hedef"));
+    assert_eq!(
+        command.options[0].choices[0].name_localized.as_deref(),
+        Some("Arkadaş")
+    );
+
+    let choice = CommandChoice::text("Friend", "friend");
+    assert!(
+        serde_json::to_value(choice)
+            .unwrap()
+            .get("name_localized")
+            .is_none()
+    );
+    let option = CommandOption::new(3, "target", "Who?");
+    let encoded = serde_json::to_value(option).unwrap();
+    assert!(encoded.get("name_localized").is_none());
+    assert!(encoded.get("description_localized").is_none());
 }
