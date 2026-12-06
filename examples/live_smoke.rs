@@ -6,8 +6,8 @@ use tokio::time::timeout;
 async fn main() -> Result<(), Box<dyn Error>> {
     let token = env::var("MICUP_TEST_BOT_TOKEN")?;
     let origin = env::var("MICUP_TEST_ORIGIN")?;
-    if origin.trim().is_empty() || origin == micup::DEFAULT_ORIGIN {
-        return Err("set MICUP_TEST_ORIGIN to the sandbox origin".into());
+    if origin.trim().is_empty() {
+        return Err("set MICUP_TEST_ORIGIN explicitly".into());
     }
     let client = MicupClient::connect_to(&origin, &token).await?;
 
@@ -32,14 +32,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .await?;
     println!("Guild listing and shard recommendation check passed");
 
-    if let Some(guild) = guilds.first() {
+    let guild_id = env::var("MICUP_TEST_GUILD_ID")
+        .ok()
+        .or_else(|| guilds.first().map(|guild| guild.id.clone()));
+    if let Some(guild_id) = guild_id {
         let (detail, channels, roles, member) = tokio::try_join!(
-            client.rest.get_guild(&guild.id),
-            client.rest.guild_channels(&guild.id),
-            client.rest.guild_roles(&guild.id),
-            client.rest.current_member(&guild.id),
+            client.rest.get_guild(&guild_id),
+            client.rest.guild_channels(&guild_id),
+            client.rest.guild_roles(&guild_id),
+            client.rest.current_member(&guild_id),
         )?;
-        assert_eq!(detail.id, guild.id);
+        assert_eq!(detail.id, guild_id);
         if let Some(channel) = channels.first() {
             let detail = client.rest.get_channel(&channel.id).await?;
             assert_eq!(detail.id, channel.id);
@@ -47,7 +50,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         let _ = (roles, member);
         println!("Guild, role, member and channel read scenario passed");
     } else {
-        println!("Guild detail scenario skipped because the bot has no guilds");
+        println!("Guild detail scenario skipped because no guild ID was provided or listed");
     }
 
     let session = client.new_session(SessionOptions::default())?;

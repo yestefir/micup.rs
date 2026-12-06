@@ -127,7 +127,7 @@ cargo run --features voice --example voice_play -- ./song.mp3
 
 Windows MSVC’de LiveKit’in WebRTC kütüphanesi statik C çalışma zamanı ile bağlanır. Bu deponun Cargo ayarı gerekli bayrağı ekler. Başka bir uygulama bu crate’i bağımlılık olarak aldığında kendi çalışma alanı yapılandırmasına LiveKit’in platform bayraklarını eklemelidir. [LiveKit Rust SDK Cargo ayarları](https://github.com/livekit/rust-sdks/blob/main/.cargo/config.toml)
 
-Salt okunur kimlik, uygulama, sunucu, kanal, rol, üye ve Gateway kontrolleri için `MICUP_TEST_BOT_TOKEN` ile açıkça belirtilmiş sandbox `MICUP_TEST_ORIGIN` ayarlayıp `cargo run --example live_smoke` çalıştırın. İsteğe bağlı kullanıcı kimliği kontrolü için `MICUP_TEST_USER_TOKEN` ekleyin. Örnek üretim adresini varsayılan almaz ve sunucu verisini değiştirmez.
+Salt okunur kimlik, uygulama, sunucu, kanal, rol, üye ve Gateway kontrolleri için `MICUP_TEST_BOT_TOKEN` ile açıkça belirtilmiş `MICUP_TEST_ORIGIN` ayarlayıp `cargo run --example live_smoke` çalıştırın. Belirli bir sunucuyu seçmek için `MICUP_TEST_GUILD_ID`, isteğe bağlı kullanıcı kimliği kontrolü için `MICUP_TEST_USER_TOKEN` ekleyin. Örneğin varsayılan origin’i yoktur ve sunucu verisini değiştirmez.
 
 Rust modelleri, REST istemcisi, Gateway, kolay istemci ve isteğe bağlı ses yayını Micup protokol tiplerini ve sabitlerini birlikte kullanır.
 

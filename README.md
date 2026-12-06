@@ -116,7 +116,7 @@ cargo run --features voice --example voice_play -- ./song.mp3
 
 Applications consuming the voice feature need LiveKit's target-specific linker flags in their workspace Cargo configuration. The Windows MSVC build uses the static C runtime. [LiveKit Rust SDK Cargo configuration](https://github.com/livekit/rust-sdks/blob/main/.cargo/config.toml)
 
-Run `cargo run --example live_smoke` with `MICUP_TEST_BOT_TOKEN` and an explicit sandbox `MICUP_TEST_ORIGIN` for read-only identity, application, guild, channel, role, member and Gateway checks. Set `MICUP_TEST_USER_TOKEN` to add an optional user identity check. The smoke example never defaults to the production origin and does not change server data.
+Run `cargo run --example live_smoke` with `MICUP_TEST_BOT_TOKEN` and an explicit `MICUP_TEST_ORIGIN` for read-only identity, application, guild, channel, role, member and Gateway checks. Set `MICUP_TEST_GUILD_ID` to select a specific guild, or `MICUP_TEST_USER_TOKEN` to add an optional user identity check. The example has no default origin and does not change server data.
 
 ## Repository layout
 
