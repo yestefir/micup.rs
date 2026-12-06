@@ -109,6 +109,18 @@ fn cache_tracks_thread_permissions_and_guild_lifecycle() {
     assert!(state.voice_members("10", "32").is_empty());
     apply(
         &state,
+        "VOICE_STATE_UPDATE",
+        json!({"guild_id":"10","user_id":"20","channel_id":"32"}),
+    );
+    apply(
+        &state,
+        "GUILD_BAN_ADD",
+        json!({"guild_id":"10","user":{"id":"20"}}),
+    );
+    assert!(state.member("10", "20").is_none());
+    assert!(state.voice_members("10", "32").is_empty());
+    apply(
+        &state,
         "GUILD_DELETE",
         json!({"id":"10","unavailable":true}),
     );
