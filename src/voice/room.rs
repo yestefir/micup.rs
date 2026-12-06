@@ -1,4 +1,6 @@
-use super::{CHANNELS, PcmTrack, SAMPLE_RATE, SAMPLES_PER_CHANNEL, SAMPLES_PER_FRAME};
+use super::{
+    CHANNELS, DEFAULT_BITRATE, MAX_BITRATE, MIN_BITRATE, PcmTrack, SAMPLE_RATE, SAMPLES_PER_FRAME,
+};
 use crate::{
     Error, Result,
     discovery::{is_loopback, parse},
@@ -6,7 +8,7 @@ use crate::{
 };
 use livekit::{
     ConnectionState, Room, RoomEvent, RoomOptions,
-    options::TrackPublishOptions,
+    options::{AudioEncoding, TrackPublishOptions},
     track::{LocalAudioTrack, LocalTrack, TrackSource},
     webrtc::{
         audio_frame::AudioFrame,
@@ -40,6 +42,7 @@ pub struct VoiceTrackOptions {
     pub name: String,
     pub dtx: bool,
     pub red: bool,
+    pub bitrate: Option<u32>,
 }
 
 impl Default for VoiceTrackOptions {
@@ -48,6 +51,7 @@ impl Default for VoiceTrackOptions {
             name: "micup-audio".into(),
             dtx: false,
             red: true,
+            bitrate: None,
         }
     }
 }
@@ -130,9 +134,13 @@ impl VoiceRoom {
         self.0.room.remote_participants().len()
     }
 
-    /// Publishes a PCM track. Every write supplies 10 ms of stereo audio.
+    /// Publishes a PCM track. Writes accept up to 20 ms of stereo audio.
     pub async fn open_track(&self, options: VoiceTrackOptions) -> Result<VoiceTrack> {
-        if !self.is_connected() || options.name.trim().is_empty() {
+        let bitrate = options.bitrate.unwrap_or(DEFAULT_BITRATE);
+        if !self.is_connected()
+            || options.name.trim().is_empty()
+            || !(MIN_BITRATE..=MAX_BITRATE).contains(&bitrate)
+        {
             return Err(livekit_error("track creation"));
         }
         let audio = NativeAudioSource::new(
@@ -157,6 +165,9 @@ impl VoiceRoom {
                     source: TrackSource::Microphone,
                     dtx: options.dtx,
                     red: options.red,
+                    audio_encoding: Some(AudioEncoding {
+                        max_bitrate: u64::from(bitrate),
+                    }),
                     ..TrackPublishOptions::default()
                 },
             ),
@@ -210,16 +221,23 @@ impl VoiceTrack {
 }
 
 impl PcmTrack for VoiceTrack {
-    async fn write_frame(&self, samples: &[i16; SAMPLES_PER_FRAME]) -> Result<()> {
+    async fn write_frame(&self, samples: &[i16]) -> Result<()> {
         if self.closed.load(Ordering::Acquire) || self.room.0.closed.load(Ordering::Acquire) {
             return Err(livekit_error("audio write"));
         }
+        if samples.len() < CHANNELS as usize
+            || samples.len() > SAMPLES_PER_FRAME
+            || !samples.len().is_multiple_of(CHANNELS as usize)
+        {
+            return Err(Error::Configuration("invalid Micup PCM frame length"));
+        }
+        let samples_per_channel = (samples.len() / CHANNELS as usize) as u32;
         self.audio
             .capture_frame(&AudioFrame {
                 data: Cow::Borrowed(samples),
                 sample_rate: SAMPLE_RATE,
                 num_channels: CHANNELS,
-                samples_per_channel: SAMPLES_PER_CHANNEL,
+                samples_per_channel,
             })
             .await
             .map_err(|_| livekit_error("audio write"))

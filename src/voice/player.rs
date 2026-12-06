@@ -1,5 +1,6 @@
 use super::{
-    AudioSource, FRAME_INTERVAL, FfmpegOptions, SAMPLES_PER_FRAME, VoiceTrack, source::PcmReader,
+    AudioSource, FRAME_INTERVAL, FfmpegOptions, MAX_VOLUME, MIN_VOLUME, VoiceTrack,
+    pcm::scale_volume_in_place, source::PcmReader,
 };
 use crate::{Error, Result};
 use std::{
@@ -12,10 +13,7 @@ use tokio::{
 };
 
 pub trait PcmTrack: Send + Sync + 'static {
-    fn write_frame(
-        &self,
-        samples: &[i16; SAMPLES_PER_FRAME],
-    ) -> impl Future<Output = Result<()>> + Send;
+    fn write_frame(&self, samples: &[i16]) -> impl Future<Output = Result<()>> + Send;
 
     fn clear(&self) {}
 }
@@ -276,9 +274,7 @@ async fn pump<T: PcmTrack>(
             _ = sleep_until(deadline) => {
                 let mut samples = queued.take().expect("queued PCM frame");
                 if control.volume != 1.0 {
-                    for sample in &mut samples {
-                        *sample = (f32::from(*sample) * control.volume).round() as i16;
-                    }
+                    scale_volume_in_place(&mut samples, control.volume);
                 }
                 track.write_frame(&samples).await?;
                 deadline = (deadline + FRAME_INTERVAL).max(Instant::now());
@@ -288,7 +284,7 @@ async fn pump<T: PcmTrack>(
 }
 
 pub(super) fn validate_volume(volume: f32) -> Result<()> {
-    if (0.0..=2.0).contains(&volume) {
+    if (MIN_VOLUME..=MAX_VOLUME).contains(&volume) {
         Ok(())
     } else {
         Err(Error::Configuration(

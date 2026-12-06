@@ -18,11 +18,11 @@ use tokio::{
 };
 
 #[derive(Clone, Default)]
-struct Recording(Arc<Mutex<Vec<[i16; SAMPLES_PER_FRAME]>>>);
+struct Recording(Arc<Mutex<Vec<Vec<i16>>>>);
 
 impl PcmTrack for Recording {
-    async fn write_frame(&self, frame: &[i16; SAMPLES_PER_FRAME]) -> Result<()> {
-        self.0.lock().unwrap().push(*frame);
+    async fn write_frame(&self, frame: &[i16]) -> Result<()> {
+        self.0.lock().unwrap().push(frame.to_vec());
         Ok(())
     }
 }
@@ -51,7 +51,7 @@ async fn raw_playback_scales_and_pads_the_final_stereo_frame() {
     assert_eq!(result, PlaybackEnd::Completed);
     let captured = track.0.lock().unwrap();
     assert_eq!(captured.len(), 2);
-    assert_eq!(captured[0], [i16::MAX; SAMPLES_PER_FRAME]);
+    assert_eq!(captured[0], vec![i16::MAX; SAMPLES_PER_FRAME]);
     assert_eq!(&captured[1][..3], &[i16::MIN, 2_000, 0]);
     assert!(captured[1][2..].iter().all(|sample| *sample == 0));
 }
@@ -90,7 +90,7 @@ async fn replacing_a_paused_track_stops_it_and_releases_the_player() {
             .unwrap();
         assert_eq!(old.await.unwrap().unwrap(), PlaybackEnd::Stopped);
         assert_eq!(outcome, PlaybackEnd::Completed);
-        assert_eq!(&*track.0.lock().unwrap(), &[[2; SAMPLES_PER_FRAME]]);
+        assert_eq!(&*track.0.lock().unwrap(), &[vec![2; SAMPLES_PER_FRAME]]);
         assert!(!player.playing());
         assert!(matches!(
             player.set_volume(f32::NAN),
@@ -130,7 +130,10 @@ async fn decodes_an_encoded_wav_stream_through_ffmpeg() {
             .await
             .unwrap();
         assert_eq!(outcome, PlaybackEnd::Completed);
-        assert_eq!(&*track.0.lock().unwrap(), &[[5000; SAMPLES_PER_FRAME]; 2]);
+        assert_eq!(
+            &*track.0.lock().unwrap(),
+            &[vec![5000; SAMPLES_PER_FRAME], vec![5000; SAMPLES_PER_FRAME]]
+        );
     })
     .await
     .unwrap();
